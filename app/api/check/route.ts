@@ -53,11 +53,12 @@ export async function POST(req: Request) {
   });
 
   // Ask the AI (fast model, 9 s limit). If it fails we use the rule engine.
+  // Reading a photo takes the model longer (often 6-12 s on the free plan), so photos get 20 s.
   const convo =
     `MESSAGE OR CALL DESCRIPTION FROM USER:\n${text || "(see screenshot)"}` +
     questions.map((q, i) => `\n\nFollow-up question ${i + 1}: ${q}\nUser answer: ${answers[i] ?? ""}`).join("");
   const ai = parseJSON<AIOut>(
-    await callAI({ system: checkPrompt(lang, answers.length, hints), messages: [{ role: "user", text: convo }], image: image ?? undefined, json: true, timeoutMs: 9000 })
+    await callAI({ system: checkPrompt(lang, answers.length, hints), messages: [{ role: "user", text: convo }], image: image ?? undefined, json: true, timeoutMs: image ? 20000 : 9000 })
   );
 
   let extracted = "";
