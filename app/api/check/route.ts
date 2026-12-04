@@ -1,0 +1,110 @@
+import { NextResponse } from "next/server";
+import type { Lang } from "@/lib/i18n";
+import { callAI, parseJSON, aiProvider } from "@/lib/ai";
+import { checkPrompt } from "@/lib/prompts";
+import { analyse, ruleDecision, NEXT_STEPS, SIGNAL_TEXT, topReason, type Verdict } from "@/lib/rules";
+import { redactSecrets, sanitizeHelperText } from "@/lib/safety";
+
+export const runtime = "nodejs";
+export const maxDuration = 30;
+
+type Body = {
+  lang: Lang;
+  text: string;
+  questions?: string[];
+  answers?: string[];
+  image?: { mime: string; base64: string } | null;
+};
+
+type AIOut = {
+  action: "ask" | "verdict";
+  question?: string;
+  verdict?: Verdict | "help";
+  reason?: string;
+  next_step?: string;
+  already_lost?: boolean;
+  extracted_text?: string;
+};
+
+const NO_PHOTO: Record<Lang, string> = {
+  en: "I could not read the photo. Please read the message out loud or type it.",
+  hi: "फ़ोटो पढ़ नहीं पाया। कृपया मैसेज बोलकर सुनाएँ या लिखें।",
+  ta: "படத்தைப் படிக்க முடியவில்லை. மெசேஜை வாய்விட்டுப் படியுங்கள் அல்லது தட்டச்சு செய்யுங்கள்.",
+};
+
+export async function POST(req: Request) {
+  const body = (await req.json()) as Body;
+  const lang: Lang = ["en", "hi", "ta"].includes(body.lang) ? body.lang : "hi";
+  const questions = (body.questions ?? []).slice(0, 2);
+  const answers = (body.answers ?? []).slice(0, 2).map((a) => redactSecrets(a).text);
+  const text = redactSecrets(String(body.text ?? "").slice(0, 4000)).text;
+  const image = body.image && body.image.base64.length < 7_000_000 ? body.image : null;
+
+  if (!text.trim() && !image) return NextResponse.json({ error: "empty" }, { status: 400 });
+  if (image && !aiProvider() && !text.trim()) {
+    return NextResponse.json({ kind: "error", message: NO_PHOTO[lang] });
+  }
+
+  const allUserText = [text, ...answers].join("\n");
+  const rules = analyse(allUserText, lang);
+  const hints = JSON.stringify({
+    signals: rules.signals.map((s) => SIGNAL_TEXT[s].en),
+    links: rules.links.map((l) => ({ host: l.host, risk: l.risk })),
+  });
+
+  // Ask the AI (fast model, 9 s limit). If it fails we use the rule engine.
+  const convo =
+    `MESSAGE OR CALL DESCRIPTION FROM USER:\n${text || "(see screenshot)"}` +
+    questions.map((q, i) => `\n\nFollow-up question ${i + 1}: ${q}\nUser answer: ${answers[i] ?? ""}`).join("");
+  const ai = parseJSON<AIOut>(
+    await callAI({ system: checkPrompt(lang, answers.length, hints), messages: [{ role: "user", text: convo }], image: image ?? undefined, json: true, timeoutMs: 9000 })
+  );
+
+  let extracted = "";
+  if (ai?.extracted_text) {
+    extracted = redactSecrets(ai.extracted_text).text;
+    // Run the rules on what the screenshot says too.
+    const more = analyse(extracted, lang);
+    more.signals.forEach((s) => !rules.signals.includes(s) && rules.signals.push(s));
+    rules.score += more.score;
+    rules.links.push(...more.links);
+  }
+  if (image && !ai && !text.trim()) {
+    return NextResponse.json({ kind: "error", message: NO_PHOTO[lang] });
+  }
+
+  const alreadyLost = rules.alreadyLost || !!ai?.already_lost;
+  const base = { links: rules.links, alreadyLost, extracted, mode: ai ? "ai" : "rules" };
+
+  if (!ai) {
+    const r = ruleDecision(text + "\n" + extracted, answers, lang);
+    return NextResponse.json({ ...r, ...base });
+  }
+
+  const clean = (s?: string) => sanitizeHelperText(s ?? "", lang).text;
+
+  if (ai.action === "ask" && answers.length < 2 && ai.question && rules.score < 5) {
+    return NextResponse.json({ kind: "question", question: clean(ai.question), ...base });
+  }
+
+  if (ai.verdict === "help") {
+    return NextResponse.json({ kind: "own_problem", reason: clean(ai.reason), nextStep: clean(ai.next_step) || NEXT_STEPS.own_problem[lang], ...base });
+  }
+
+  // Combine AI and rules: strong rule evidence is never overruled by a "safe" answer.
+  let verdict: Verdict = ai.verdict === "scam" || ai.verdict === "safe" || ai.verdict === "unsure" ? ai.verdict : "unsure";
+  let reason = clean(ai.reason);
+  let nextStep = clean(ai.next_step);
+  if (verdict !== "scam" && rules.score >= 5) {
+    verdict = "scam";
+    reason = topReason(rules.signals, lang);
+    nextStep = NEXT_STEPS.scam[lang];
+  } else if (verdict === "safe" && rules.score >= 2) {
+    verdict = "unsure";
+    reason = topReason(rules.signals, lang);
+    nextStep = NEXT_STEPS.unsure[lang];
+  }
+  if (!reason) reason = topReason(rules.signals, lang);
+  if (!nextStep) nextStep = NEXT_STEPS[verdict][lang];
+  return NextResponse.json({ kind: "verdict", verdict, reason, nextStep, ...base });
+}
