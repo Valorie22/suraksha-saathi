@@ -22,7 +22,9 @@ export default function DrillPage() {
   useEffect(() => {
     if (!sc) speak(t.drillSpeech, lang);
   }, [sc, lang, t.drillSpeech]);
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [lines, ended]);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [lines, ended]);
 
   function begin(s: Scenario) {
     const first = s.turns[0].line[lang];

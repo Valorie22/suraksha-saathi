@@ -24,7 +24,7 @@ export const SIGNALS: Signal[] = [
   { id: "remote_app", weight: 3, re: /\b(anydesk|teamviewer|quick ?support|rustdesk|\.apk|apk file|install (this|the|our) app|download (this|the|our) app|screen ?share|share (your )?screen)\b|ऐप डाउनलोड|ऐप इंस्टॉल|स्क्रीन शेयर|செயலியை (பதிவிறக்க|நிறுவ)|திரையைப் பகிர/i },
   { id: "job_task", weight: 2, re: /\b(work from home|part[- ]time job|daily (income|earning)|earn (rs\.?|₹)?\s?\d+|like (videos|youtube)|youtube (like|task)|task (based|job)|prepaid task|telegram (group|task)|ghar baithe|hotel review)\b|घर बैठे|पार्ट टाइम|रोज़ कमाएँ|வீட்டிலிருந்து வேலை|பகுதி நேர வேலை/i },
   { id: "collect_request", weight: 3, re: /\b(collect request|approve (the )?request|scan (the |this )?qr (code )?to (receive|get)|enter (your )?pin to receive|receive money.*pin|request money)\b|पैसे पाने के लिए पिन|QR स्कैन करके पैसे|பணம் பெற (பின்|QR)/i },
-  { id: "electricity", weight: 2, re: /\b(electricity|power|bijli)\b.{0,40}\b(disconnect|cut|cutoff|bill (not )?updated|tonight)\b|बिजली.{0,30}(कट|काट|बंद)|மின்சாரம்.{0,30}(துண்டி|நிறுத்த)/i },
+  { id: "electricity", weight: 2, re: /\b(electricity|power|bijli)\b.{0,40}\b(disconnect|disconnected|cut|cutoff|kat|kaat|katega|bill (not |nahi )?updated?|tonight|aaj raat)\b|बिजली.{0,30}(कट|काट|बंद)|மின்சாரம்.{0,30}(துண்டி|நிறுத்த)/i },
   { id: "secrecy", weight: 2, re: /\b(don'?t tell (anyone|anybody|family)|do not tell|keep (it|this) (secret|confidential)|kisi ko mat|stay on (the )?(video )?call|don'?t (cut|disconnect))\b|किसी को मत|किसी को न बताएँ|कॉल मत काटना|யாரிடமும் சொல்லாதீர்கள்|அழைப்பைத் துண்டிக்காதீர்கள்/i },
   { id: "investment", weight: 2, re: /\b(double (your )?money|guaranteed (returns?|profit)|stock tips|crypto|trading (group|app)|high returns|paise double|investment plan)\b|पैसे डबल|गारंटीड मुनाफ़ा|இரட்டிப்பு|உத்தரவாத லாபம்/i },
   { id: "impersonation", weight: 1, re: /\b(dear customer|from (sbi|hdfc|icici|axis|your bank|rbi|bank head office)|bank manager|customer care|rbi officer|government scheme|pm yojana)\b|बैंक से बोल|बैंक मैनेजर|प्रिय ग्राहक|வங்கியிலிருந்து|அன்பான வாடிக்கையாளர்/i },
@@ -49,7 +49,7 @@ export const SIGNAL_TEXT: Record<SignalId, Record<Lang, string>> = {
 };
 
 // The user is a victim already (money gone or secret shared) -> send to help.
-const ALREADY_LOST = /\b(i (have |already )?(paid|sent|transferred|shared|gave|told)( the)?( them)?( money| otp| pin| rs| ₹)?|money (got |was |has been )?(deducted|debited|cut|gone)|paise (kat|chale|gaye|cut)|maine (pay|bhej|de|bata)( kar)? ?diy[aeo]|otp (de|bata) diya)\b|पैसे (कट|चले) गए|मैंने .{0,20}(भेज|दे|बता) दिए|मैंने .{0,20}(भेज|दे|बता) दिया|ओटीपी (दे|बता) दिया|பணம் போய்விட்டது|அனுப்பிவிட்டேன்|சொல்லிவிட்டேன்|பணம் கழிக்கப்பட்டது/i;
+const ALREADY_LOST = /\b(i (have |already )?(paid|sent|transferred|shared|gave|told)( the)?( them)?( money| otp| pin| rs| ₹)?|money (got |was |has been )?(deducted|debited|cut|gone)|paise (kat|chale|gaye|cut)|maine .{0,25}(pay|bhej|de|bata|transfer)( kar)? ?diy[aeo]|paise (bhej|de) diy[aeo]|otp (de|bata) diya)\b|पैसे (कट|चले) गए|मैंने .{0,20}(भेज|दे|बता) दिए|मैंने .{0,20}(भेज|दे|बता) दिया|ओटीपी (दे|बता) दिया|பணம் போய்விட்டது|அனுப்பிவிட்டேன்|சொல்லிவிட்டேன்|பணம் கழிக்கப்பட்டது/i;
 
 // "My account is blocked, what do I do?" -> this is a person asking for help, not a scam message.
 const OWN_PROBLEM = /\b(my|mera|meri|mere)\b.{0,25}\b(account|khata|card|upi|sim)\b.{0,25}\b(block|blocked|band|freeze|frozen|not working|suspend)|मेरा .{0,20}(खाता|अकाउंट|कार्ड).{0,20}(बंद|ब्लॉक|फ्रीज़)|என் .{0,20}(கணக்கு|கார்டு).{0,20}(முடக்|வேலை செய்யவில்லை)/i;
