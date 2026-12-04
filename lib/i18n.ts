@@ -43,6 +43,21 @@ type Dict = {
   checkPlaceholder: string;
   addPhoto: string;
   photoAdded: string;
+  orAdd: string;
+  addAudio: string;
+  recordCall: string;
+  recordTip: string;
+  recordingNow: string;
+  stopRecording: string;
+  preparing: string;
+  audioAdded: string;
+  audioTrimmed: string;
+  audioError: string;
+  micDenied: string;
+  removeMedia: string;
+  listeningToClip: string;
+  heardLabel: string;
+  readLabel: string;
   removePhoto: string;
   verdictScam: string;
   verdictSafe: string;
@@ -127,9 +142,24 @@ export const T: Record<Lang, Dict> = {
     sayWhere: "Say: check, help, or practice.",
     notUnderstood: "Sorry, I did not understand. Please say: check, help, or practice.",
     checkTitle: "Is this a scam?",
-    checkSpeech: "Tap the mic and read out the message, or tell me about the call. You can also add a photo of the message.",
+    checkSpeech: "Tap the mic and read out the message, or tell me about the call. You can also add a photo of the message, or a voice note or call recording.",
     checkPlaceholder: "Paste or type the message here",
     addPhoto: "Add photo of message",
+    orAdd: "or add",
+    addAudio: "Add voice note or call recording",
+    recordCall: "Record a call on speaker",
+    recordTip: "Put the call on speaker and hold the phone near. Tap Stop when done.",
+    recordingNow: "Recording…",
+    stopRecording: "Stop recording",
+    preparing: "Getting the recording ready…",
+    audioAdded: "Recording added",
+    audioTrimmed: "Only the first 90 seconds will be checked.",
+    audioError: "I could not open this recording. Please try another file.",
+    micDenied: "I could not use the microphone. Please allow the mic in your browser.",
+    removeMedia: "Remove",
+    listeningToClip: "Listening to the recording…",
+    heardLabel: "What I heard",
+    readLabel: "What I read in the photo",
     photoAdded: "Photo added",
     removePhoto: "Remove photo",
     verdictScam: "SCAM",
@@ -217,9 +247,24 @@ export const T: Record<Lang, Dict> = {
     sayWhere: "बोलिए: जाँच, मदद, या अभ्यास।",
     notUnderstood: "माफ़ कीजिए, समझ नहीं आया। कृपया बोलिए: जाँच, मदद, या अभ्यास।",
     checkTitle: "क्या यह धोखा है?",
-    checkSpeech: "माइक दबाइए और मैसेज पढ़कर सुनाइए, या कॉल के बारे में बताइए। आप मैसेज की फ़ोटो भी डाल सकते हैं।",
+    checkSpeech: "माइक दबाइए और मैसेज पढ़कर सुनाइए, या कॉल के बारे में बताइए। आप मैसेज की फ़ोटो, वॉइस नोट या कॉल रिकॉर्डिंग भी डाल सकते हैं।",
     checkPlaceholder: "मैसेज यहाँ लिखें या चिपकाएँ",
     addPhoto: "मैसेज की फ़ोटो डालें",
+    orAdd: "या डालें",
+    addAudio: "वॉइस नोट या कॉल रिकॉर्डिंग डालें",
+    recordCall: "स्पीकर पर कॉल रिकॉर्ड करें",
+    recordTip: "कॉल को स्पीकर पर रखें और फ़ोन पास रखें। हो जाए तो रोकें दबाएँ।",
+    recordingNow: "रिकॉर्ड हो रहा है…",
+    stopRecording: "रिकॉर्डिंग रोकें",
+    preparing: "रिकॉर्डिंग तैयार हो रही है…",
+    audioAdded: "रिकॉर्डिंग लग गई",
+    audioTrimmed: "सिर्फ़ पहले 90 सेकंड जाँचे जाएँगे।",
+    audioError: "यह रिकॉर्डिंग खुल नहीं पाई। कृपया दूसरी फ़ाइल डालें।",
+    micDenied: "माइक नहीं चल पाया। कृपया ब्राउज़र में माइक की अनुमति दें।",
+    removeMedia: "हटाएँ",
+    listeningToClip: "रिकॉर्डिंग सुन रहा हूँ…",
+    heardLabel: "मैंने क्या सुना",
+    readLabel: "फ़ोटो में मैंने क्या पढ़ा",
     photoAdded: "फ़ोटो लग गई",
     removePhoto: "फ़ोटो हटाएँ",
     verdictScam: "धोखा है",
@@ -307,9 +352,24 @@ export const T: Record<Lang, Dict> = {
     sayWhere: "சொல்லுங்கள்: சோதனை, உதவி, அல்லது பயிற்சி.",
     notUnderstood: "மன்னிக்கவும், புரியவில்லை. சொல்லுங்கள்: சோதனை, உதவி, அல்லது பயிற்சி.",
     checkTitle: "இது மோசடியா?",
-    checkSpeech: "மைக்கை அழுத்தி மெசேஜைப் படியுங்கள், அல்லது அழைப்பைப் பற்றிச் சொல்லுங்கள். மெசேஜின் படத்தையும் சேர்க்கலாம்.",
+    checkSpeech: "மைக்கை அழுத்தி மெசேஜைப் படியுங்கள், அல்லது அழைப்பைப் பற்றிச் சொல்லுங்கள். மெசேஜின் படம், குரல் பதிவு அல்லது அழைப்புப் பதிவையும் சேர்க்கலாம்.",
     checkPlaceholder: "மெசேஜை இங்கே ஒட்டவும் அல்லது தட்டச்சு செய்யவும்",
     addPhoto: "மெசேஜ் படத்தைச் சேர்க்க",
+    orAdd: "அல்லது சேர்க்க",
+    addAudio: "குரல் பதிவு அல்லது அழைப்புப் பதிவைச் சேர்க்க",
+    recordCall: "ஸ்பீக்கரில் அழைப்பைப் பதிவு செய்ய",
+    recordTip: "அழைப்பை ஸ்பீக்கரில் வைத்து போனை அருகில் வையுங்கள். முடிந்ததும் நிறுத்து அழுத்துங்கள்.",
+    recordingNow: "பதிவாகிறது…",
+    stopRecording: "பதிவை நிறுத்து",
+    preparing: "பதிவைத் தயார் செய்கிறேன்…",
+    audioAdded: "பதிவு சேர்க்கப்பட்டது",
+    audioTrimmed: "முதல் 90 விநாடிகள் மட்டுமே சோதிக்கப்படும்.",
+    audioError: "இந்தப் பதிவைத் திறக்க முடியவில்லை. வேறு கோப்பை முயற்சிக்கவும்.",
+    micDenied: "மைக்கைப் பயன்படுத்த முடியவில்லை. உலாவியில் மைக் அனுமதி கொடுங்கள்.",
+    removeMedia: "நீக்கு",
+    listeningToClip: "பதிவைக் கேட்கிறேன்…",
+    heardLabel: "நான் கேட்டது",
+    readLabel: "படத்தில் நான் படித்தது",
     photoAdded: "படம் சேர்க்கப்பட்டது",
     removePhoto: "படத்தை நீக்கு",
     verdictScam: "மோசடி",

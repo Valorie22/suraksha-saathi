@@ -33,7 +33,8 @@ Hints from our rule engine (may be incomplete): ${hints}
 
 Return ONLY JSON:
 {"action":"ask"|"verdict","question":"","verdict":"scam"|"safe"|"unsure"|"help","reason":"","next_step":"","already_lost":false,"extracted_text":""}
-"extracted_text" = the text you can read in the screenshot, if an image is attached (else "").`;
+"extracted_text" = the text you can read in the screenshot if an image is attached, or a short word-for-word transcript of what is said if an audio recording is attached (a call or voice note the user received). Else "".
+If audio is attached, judge what the CALLER says in it (the user may also speak). Hindi, English, Hinglish and Tamil are all possible.`;
 }
 
 export function scammerPrompt(lang: Lang, scenario: string, goal: string) {

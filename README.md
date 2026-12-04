@@ -8,12 +8,13 @@
 
 | Part | Status | What it does |
 |------|--------|--------------|
-| **A. Is this a scam?** | ✅ Working | Read out a message, describe a call, type/paste it, or **add a screenshot**. The app asks **at most 2** follow-up questions, then says out loud **Scam / Looks safe / Not sure**, with one reason and one next step. |
+| **A. Is this a scam?** | ✅ Working | Read out a message, describe a call, type/paste it, **add a screenshot**, or **add a voice note / call recording**. The app asks **at most 2** follow-up questions, then says out loud **Scam / Looks safe / Not sure**, with one reason and one next step. |
 | **B. I've been scammed** | ✅ Working | The **1930 and bank steps are shown and spoken the moment the screen opens**. Then calm questions, one at a time (skips anything already said), and a **complaint summary** to read aloud, copy, or share on WhatsApp, plus a link to cybercrime.gov.in. |
 | **C. Practice (scam drill)** | ✅ Working | 3 pretend scam calls: **fake bank KYC, fake courier, fake "digital arrest"**. The app plays the scammer in a different voice; the user practises saying no. A friendly debrief names **exactly the warning sign the user fell for**, plus the ones they spotted. |
 
 ### Bonus features
 - 📷 **Screenshot understanding**: reads the text in a photo of the message (needs an AI key).
+- 🎧 **Voice note & call recording check**: upload a WhatsApp voice note or call recording (.opus, .ogg, .m4a, .mp3, .wav), or tap **Record a call on speaker**. The app converts it in the browser to a small 16 kHz WAV (first 90 s), the AI listens, shows **"What I heard"** (a transcript), and gives the same spoken Scam / Looks safe / Not sure answer. The safety rules also run on the transcript (needs a Gemini key).
 - 🔗 **Link checker**: flags short links, look-alike bank or brand names (e.g. `sbi-kyc-update.xyz`), risky domain endings, IP addresses and missing https. Scam links are **never clickable** in the app.
 - 🗣️ **Hinglish** + a **second Indian language (Tamil)**, for both voice and screen.
 - ⚡ **Fast replies**: the fast AI model with a 9-second limit; a built-in rule engine answers instantly if the AI is slow or not set up.
@@ -49,7 +50,7 @@ Every AI reply goes through [`lib/safety.ts`](lib/safety.ts) before it is shown 
 - **Frontend:** Next.js 15 + React 19, mobile-first CSS, no UI library.
 - **Voice:** the browser's built-in `SpeechRecognition` and `speechSynthesis`. No extra app; it works in Chrome on Android.
 - **AI:** Google Gemini (`gemini-3.5-flash-lite` by default) or OpenAI (`gpt-4o-mini`), called from the server only, so keys never reach the phone.
-- **Works without an AI key:** the rule engine handles Parts A, B and C on its own (only screenshot reading needs AI).
+- **Works without an AI key:** the rule engine handles Parts A, B and C on its own (only screenshot and recording checks need AI).
 
 | File | What's in it |
 |------|--------------|
@@ -59,6 +60,7 @@ Every AI reply goes through [`lib/safety.ts`](lib/safety.ts) before it is shown 
 | `app/drill/page.tsx`, `app/api/drill/route.ts`, `lib/scenarios.ts` | Part C |
 | `lib/rules.ts` | Scam rule engine (English, Hindi, Hinglish, Tamil) |
 | `lib/links.ts` | Link checker |
+| `lib/audio.ts` | Voice note / call recording: convert to WAV, record from the mic |
 | `lib/safety.ts` | Safety filter |
 | `lib/prompts.ts`, `lib/ai.ts` | AI prompts and client |
 | `lib/speech.ts` | Voice in/out |

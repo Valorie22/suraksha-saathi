@@ -3,6 +3,7 @@
 // Server-side only: keys never reach the browser.
 
 export type AIMessage = { role: "user" | "assistant"; text: string };
+// A photo or an audio clip sent along with the text (Gemini reads both as inline data).
 export type AIImage = { mime: string; base64: string };
 
 export function aiProvider(): "gemini" | "openai" | null {
@@ -82,6 +83,8 @@ async function geminiOnce(model: string, opts: Parameters<typeof callAI>[0], sig
 }
 
 async function openai(opts: Parameters<typeof callAI>[0], signal: AbortSignal) {
+  // The small OpenAI chat model cannot listen to audio; the caller falls back to a friendly message.
+  if (opts.image?.mime.startsWith("audio/")) throw new Error("OpenAI audio not supported in this app");
   const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
   const messages: any[] = [{ role: "system", content: opts.system }];
   opts.messages.forEach((m, i) => {

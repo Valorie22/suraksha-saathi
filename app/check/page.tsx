@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LangProvider";
 import { MicInput } from "@/components/MicInput";
 import { SpeakButton } from "@/components/SpeakButton";
-import { speak } from "@/lib/speech";
+import { speak, stopSpeaking } from "@/lib/speech";
 import { compressImage } from "@/lib/image";
+import { MAX_SECONDS, startRecording, toClip, type AudioClip } from "@/lib/audio";
 import type { LinkReport } from "@/lib/links";
 
 type Result =
@@ -14,22 +15,36 @@ type Result =
   | { kind: "own_problem"; reason: string; nextStep: string }
   | { kind: "error"; message: string };
 type Extra = { links?: LinkReport[]; alreadyLost?: boolean; extracted?: string; mode?: "ai" | "rules" };
+type Photo = { mime: string; base64: string; preview: string };
 
 const ICON = { scam: "⛔", safe: "✅", unsure: "⚠️" } as const;
 
 export default function CheckPage() {
   const { lang, t } = useLang();
   const [message, setMessage] = useState("");
-  const [photo, setPhoto] = useState<{ mime: string; base64: string; preview: string } | null>(null);
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [clip, setClip] = useState<AudioClip | null>(null);
+  const [sent, setSent] = useState(false);
   const [questions, setQuestions] = useState<string[]>([]);
   const [answers, setAnswers] = useState<string[]>([]);
   const [result, setResult] = useState<(Result & Extra) | null>(null);
   const [busy, setBusy] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [recSecs, setRecSecs] = useState<number | null>(null);
+  const [mediaError, setMediaError] = useState("");
+  const stopRec = useRef<(() => void) | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     speak(t.checkSpeech, lang);
   }, [lang, t.checkSpeech]);
+
+  // Recording timer.
+  useEffect(() => {
+    if (recSecs === null) return;
+    const id = setInterval(() => setRecSecs((s) => (s === null ? null : s + 1)), 1000);
+    return () => clearInterval(id);
+  }, [recSecs === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const verdictWord = (v: "scam" | "safe" | "unsure") => (v === "scam" ? t.verdictScam : v === "safe" ? t.verdictSafe : t.verdictUnsure);
 
@@ -41,13 +56,21 @@ export default function CheckPage() {
     return r.message;
   }
 
-  async function run(msg: string, qs: string[], ans: string[], img = photo) {
+  async function run(msg: string, qs: string[], ans: string[]) {
     setBusy(true);
+    setSent(true);
     try {
       const res = await fetch("/api/check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lang, text: msg, questions: qs, answers: ans, image: img ? { mime: img.mime, base64: img.base64 } : null }),
+        body: JSON.stringify({
+          lang,
+          text: msg,
+          questions: qs,
+          answers: ans,
+          image: photo ? { mime: photo.mime, base64: photo.base64 } : null,
+          audio: clip ? { mime: clip.mime, base64: clip.base64 } : null,
+        }),
       });
       const data = (await res.json()) as Result & Extra;
       if (data.kind === "question") setQuestions([...qs, data.question]);
@@ -61,6 +84,33 @@ export default function CheckPage() {
     }
   }
 
+  async function attachAudio(blob: Blob) {
+    setMediaError("");
+    setPreparing(true);
+    try {
+      setClip(await toClip(blob));
+    } catch {
+      setMediaError(t.audioError);
+    } finally {
+      setPreparing(false);
+    }
+  }
+
+  async function record() {
+    setMediaError("");
+    stopSpeaking();
+    try {
+      stopRec.current = await startRecording((blob) => {
+        setRecSecs(null);
+        stopRec.current = null;
+        attachAudio(blob);
+      });
+      setRecSecs(0);
+    } catch {
+      setMediaError(t.micDenied);
+    }
+  }
+
   const start = (text: string) => {
     setMessage(text);
     run(text, [], []);
@@ -71,59 +121,86 @@ export default function CheckPage() {
     run(message, questions, ans);
   };
   const reset = () => {
+    stopRec.current?.();
     setMessage("");
     setPhoto(null);
+    setClip(null);
+    setSent(false);
     setQuestions([]);
     setAnswers([]);
     setResult(null);
+    setMediaError("");
     speak(t.checkSpeech, lang);
   };
 
   const asking = result?.kind === "question";
   const done = result && result.kind !== "question";
+  const hasMedia = !!photo || !!clip;
+  const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
   return (
     <>
       <div className="page-head">
         <h1><span aria-hidden>🔍</span> {t.checkTitle}</h1>
-        {!message && !photo && !result && <p className="lead">{t.checkSpeech}</p>}
+        {!sent && !hasMedia && <p className="lead">{t.checkSpeech}</p>}
       </div>
 
-      {!message && !result && (
+      {!sent && (
         <div className="card">
-          <MicInput onSubmit={start} placeholder={t.checkPlaceholder} multiline disabled={busy} />
-          <div className="btn-row" style={{ marginTop: 12 }}>
-            {!photo ? (
+          {!hasMedia && recSecs === null && (
+            <MicInput onSubmit={start} placeholder={t.checkPlaceholder} multiline disabled={busy || preparing} />
+          )}
+
+          {/* Photo or recording attached: preview it, then check it. */}
+          {hasMedia && (
+            <div className="btn-col">
+              {photo && <img src={photo.preview} alt={t.photoAdded} className="photo-preview" />}
+              {clip && (
+                <div className="media-box">
+                  <p className="label">🎧 {t.audioAdded} · {mmss(clip.seconds)}</p>
+                  <audio controls src={clip.url} />
+                  {clip.trimmed && <p className="note">{t.audioTrimmed}</p>}
+                </div>
+              )}
+              <button className="btn primary block" disabled={busy} onClick={() => start("")}>🔍 {t.checkTitle}</button>
+              <button className="btn ghost block" onClick={() => { setPhoto(null); setClip(null); }}>✕ {t.removeMedia}</button>
+            </div>
+          )}
+
+          {/* Recording in progress. */}
+          {recSecs !== null && (
+            <div className="btn-col" aria-live="polite">
+              <p className="rec-status"><span className="rec-dot" aria-hidden /> {t.recordingNow} {mmss(recSecs)} / {mmss(MAX_SECONDS)}</p>
+              <p className="note">{t.recordTip}</p>
+              <button className="btn danger block" onClick={() => stopRec.current?.()}>⏹️ {t.stopRecording}</button>
+            </div>
+          )}
+
+          {preparing && <p className="thinking">{t.preparing}</p>}
+          {mediaError && <p className="banner" style={{ marginTop: 12 }}>{mediaError}</p>}
+
+          {!hasMedia && recSecs === null && !preparing && (
+            <div className="btn-col" style={{ marginTop: 14 }}>
+              <div className="divider">{t.orAdd}</div>
               <label className="btn file-btn block">
                 <span aria-hidden>📷</span> {t.addPhoto}
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
-                    if (f) setPhoto(await compressImage(f));
-                  }}
-                />
+                <input type="file" accept="image/*" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setPhoto(await compressImage(f)); e.target.value = ""; }} />
               </label>
-            ) : (
-              <>
-                <img src={photo.preview} alt={t.photoAdded} className="photo-preview" />
-                <button className="btn primary" disabled={busy} onClick={() => start("")}>
-                  🔍 {t.checkTitle}
-                </button>
-                <button className="btn ghost" onClick={() => setPhoto(null)}>
-                  {t.removePhoto}
-                </button>
-              </>
-            )}
-          </div>
+              <label className="btn file-btn block">
+                <span aria-hidden>🎧</span> {t.addAudio}
+                <input type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav,.aac,.amr" onChange={(e) => { const f = e.target.files?.[0]; if (f) attachAudio(f); e.target.value = ""; }} />
+              </label>
+              <button className="btn block" onClick={record}>⏺️ {t.recordCall}</button>
+            </div>
+          )}
         </div>
       )}
 
-      {(message || questions.length > 0) && (
+      {sent && (
         <div className="chat">
           {message && <div className="bubble user">{message}</div>}
           {!message && photo && <img src={photo.preview} alt={t.photoAdded} className="photo-preview bubble user" />}
+          {!message && clip && <div className="bubble user">🎧 {t.audioAdded} · {mmss(clip.seconds)}</div>}
           {questions.map((q, i) => (
             <div key={i} className="chat">
               <div className="bubble app">
@@ -136,7 +213,7 @@ export default function CheckPage() {
         </div>
       )}
 
-      {busy && <p className="thinking" aria-live="polite">{t.thinking}</p>}
+      {busy && <p className="thinking" aria-live="polite">{clip ? t.listeningToClip : t.thinking}</p>}
 
       <div ref={resultRef} aria-live="polite">
         {asking && !busy && (
@@ -180,6 +257,14 @@ export default function CheckPage() {
 
         {result?.kind === "error" && <div className="banner">{result.message}</div>}
 
+        {/* What the AI read in the photo or heard in the recording, so the user can see it understood. */}
+        {done && result.extracted && hasMedia && (
+          <div className="card" style={{ marginTop: 16 }}>
+            <h2>{clip ? "🎧 " + t.heardLabel : "📷 " + t.readLabel}</h2>
+            <p className="transcript">{result.extracted}</p>
+          </div>
+        )}
+
         {done && result.links && result.links.length > 0 && (
           <div className="card" style={{ marginTop: 16 }}>
             <h2>🔗 {t.linkTitle}</h2>
@@ -196,10 +281,10 @@ export default function CheckPage() {
           </div>
         )}
 
-        {done && (
+        {(done || (result?.kind === "error")) && (
           <div className="btn-col" style={{ marginTop: 16 }}>
             <button className="btn primary block" onClick={reset}>↺ {t.checkAnother}</button>
-            <SpeakButton text={spokenFor(result)} />
+            {done && <SpeakButton text={spokenFor(result)} />}
           </div>
         )}
         {done && result.mode === "rules" && <p className="note" style={{ marginTop: 8 }}>{t.aiOff}</p>}

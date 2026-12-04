@@ -14,6 +14,7 @@ type Body = {
   questions?: string[];
   answers?: string[];
   image?: { mime: string; base64: string } | null;
+  audio?: { mime: string; base64: string } | null;
 };
 
 type AIOut = {
@@ -32,17 +33,26 @@ const NO_PHOTO: Record<Lang, string> = {
   ta: "படத்தைப் படிக்க முடியவில்லை. மெசேஜை வாய்விட்டுப் படியுங்கள் அல்லது தட்டச்சு செய்யுங்கள்.",
 };
 
+const NO_AUDIO: Record<Lang, string> = {
+  en: "I could not listen to the recording. Please tell me what the caller said, or type it.",
+  hi: "रिकॉर्डिंग सुन नहीं पाया। कृपया बताइए कि कॉल करने वाले ने क्या कहा, या लिखिए।",
+  ta: "பதிவைக் கேட்க முடியவில்லை. அழைத்தவர் என்ன சொன்னார் என்று சொல்லுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.",
+};
+
 export async function POST(req: Request) {
   const body = (await req.json()) as Body;
   const lang: Lang = ["en", "hi", "ta"].includes(body.lang) ? body.lang : "hi";
   const questions = (body.questions ?? []).slice(0, 2);
   const answers = (body.answers ?? []).slice(0, 2).map((a) => redactSecrets(a).text);
   const text = redactSecrets(String(body.text ?? "").slice(0, 4000)).text;
-  const image = body.image && body.image.base64.length < 7_000_000 ? body.image : null;
+  const photo = body.image && body.image.base64.length < 7_000_000 ? body.image : null;
+  // A voice note / call recording (sent as a small WAV by the app, max 90 s). Handled like a photo.
+  const audio = body.audio && body.audio.mime.startsWith("audio/") && body.audio.base64.length < 4_500_000 ? body.audio : null;
+  const image = photo ?? audio;
 
   if (!text.trim() && !image) return NextResponse.json({ error: "empty" }, { status: 400 });
   if (image && !aiProvider() && !text.trim()) {
-    return NextResponse.json({ kind: "error", message: NO_PHOTO[lang] });
+    return NextResponse.json({ kind: "error", message: audio ? NO_AUDIO[lang] : NO_PHOTO[lang] });
   }
 
   const allUserText = [text, ...answers].join("\n");
@@ -53,12 +63,13 @@ export async function POST(req: Request) {
   });
 
   // Ask the AI (fast model, 9 s limit). If it fails we use the rule engine.
-  // Reading a photo takes the model longer (often 6-12 s on the free plan), so photos get 20 s.
+  // Reading a photo takes the model longer (often 6-12 s on the free plan), so photos get 20 s,
+  // and recordings (listen + transcribe) get 25 s.
   const convo =
-    `MESSAGE OR CALL DESCRIPTION FROM USER:\n${text || "(see screenshot)"}` +
+    `MESSAGE OR CALL DESCRIPTION FROM USER:\n${text || (audio ? "(listen to the attached call recording / voice note)" : "(see screenshot)")}` +
     questions.map((q, i) => `\n\nFollow-up question ${i + 1}: ${q}\nUser answer: ${answers[i] ?? ""}`).join("");
   const ai = parseJSON<AIOut>(
-    await callAI({ system: checkPrompt(lang, answers.length, hints), messages: [{ role: "user", text: convo }], image: image ?? undefined, json: true, timeoutMs: image ? 20000 : 9000 })
+    await callAI({ system: checkPrompt(lang, answers.length, hints), messages: [{ role: "user", text: convo }], image: image ?? undefined, json: true, timeoutMs: audio ? 25000 : image ? 20000 : 9000 })
   );
 
   let extracted = "";
@@ -72,7 +83,7 @@ export async function POST(req: Request) {
     for (const l of more.links) if (!rules.links.some((x) => x.host === l.host)) rules.links.push(l);
   }
   if (image && !ai && !text.trim()) {
-    return NextResponse.json({ kind: "error", message: NO_PHOTO[lang] });
+    return NextResponse.json({ kind: "error", message: audio ? NO_AUDIO[lang] : NO_PHOTO[lang] });
   }
 
   const alreadyLost = rules.alreadyLost || !!ai?.already_lost;
