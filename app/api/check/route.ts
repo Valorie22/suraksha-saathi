@@ -62,13 +62,14 @@ export async function POST(req: Request) {
   );
 
   let extracted = "";
-  if (ai?.extracted_text) {
+  if (image && ai?.extracted_text) {
     extracted = redactSecrets(ai.extracted_text).text;
     // Run the rules on what the screenshot says too.
     const more = analyse(extracted, lang);
     more.signals.forEach((s) => !rules.signals.includes(s) && rules.signals.push(s));
     rules.score += more.score;
-    rules.links.push(...more.links);
+    // Add links found in the photo, without listing the same website twice.
+    for (const l of more.links) if (!rules.links.some((x) => x.host === l.host)) rules.links.push(l);
   }
   if (image && !ai && !text.trim()) {
     return NextResponse.json({ kind: "error", message: NO_PHOTO[lang] });

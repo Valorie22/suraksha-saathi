@@ -14,6 +14,10 @@ export const LANG_ORDER: Lang[] = ["hi", "en", "ta"];
 type Dict = {
   appName: string;
   tagline: string;
+  greet: string;
+  listen: string;
+  orChoose: string;
+  orType: string;
   homeSpeech: string;
   btnCheck: string;
   btnCheckSub: string;
@@ -98,6 +102,10 @@ export const T: Record<Lang, Dict> = {
   en: {
     appName: "Suraksha Saathi",
     tagline: "Your friend against phone scams",
+    greet: "Namaste 🙏",
+    listen: "Listen",
+    orChoose: "Or choose",
+    orType: "or type",
     homeSpeech:
       "Namaste. I am Suraksha Saathi. Tap the mic and say: check, if you got a strange message or call. Say: help, if you lost money. Say: practice, to practise saying no to scammers.",
     btnCheck: "Is this a scam?",
@@ -184,6 +192,10 @@ export const T: Record<Lang, Dict> = {
   hi: {
     appName: "सुरक्षा साथी",
     tagline: "फ़ोन धोखाधड़ी से बचाने वाला आपका साथी",
+    greet: "नमस्ते 🙏",
+    listen: "सुनें",
+    orChoose: "या चुनें",
+    orType: "या लिखें",
     homeSpeech:
       "नमस्ते। मैं सुरक्षा साथी हूँ। माइक दबाइए और बोलिए: जाँच, अगर कोई अजीब मैसेज या कॉल आया है। बोलिए: मदद, अगर पैसे चले गए हैं। बोलिए: अभ्यास, धोखेबाज़ों को मना करना सीखने के लिए।",
     btnCheck: "क्या यह धोखा है?",
@@ -270,6 +282,10 @@ export const T: Record<Lang, Dict> = {
   ta: {
     appName: "சுரக்ஷா சாத்தி",
     tagline: "தொலைபேசி மோசடியிலிருந்து காக்கும் உங்கள் நண்பன்",
+    greet: "வணக்கம் 🙏",
+    listen: "கேளுங்கள்",
+    orChoose: "அல்லது தேர்ந்தெடுங்கள்",
+    orType: "அல்லது தட்டச்சு",
     homeSpeech:
       "வணக்கம். நான் சுரக்ஷா சாத்தி. மைக்கை அழுத்தி சொல்லுங்கள்: சோதனை, சந்தேகமான மெசேஜ் அல்லது அழைப்பு வந்தால். சொல்லுங்கள்: உதவி, பணம் போயிருந்தால். சொல்லுங்கள்: பயிற்சி, மோசடிக்காரர்களிடம் முடியாது என்று சொல்லப் பழக.",
     btnCheck: "இது மோசடியா?",

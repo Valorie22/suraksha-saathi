@@ -46,7 +46,8 @@ export function MicInput({
       </button>
       {listening && interim && <p className="interim">“{interim}”</p>}
       {!supported && <p className="note">{t.micUnsupported}</p>}
-      <div className="type-row">
+      <div className="divider">{t.orType}</div>
+      <div className={multiline ? "type-row stack" : "type-row"}>
         {multiline ? (
           <textarea
             value={text}
@@ -66,8 +67,8 @@ export function MicInput({
             aria-label={placeholder ?? t.typeHere}
           />
         )}
-        <button className="btn primary" onClick={submit} disabled={disabled || !text.trim()}>
-          {t.send}
+        <button className={multiline ? "btn primary block" : "btn primary"} onClick={submit} disabled={disabled || !text.trim()}>
+          {t.send} <span aria-hidden>➤</span>
         </button>
       </div>
     </div>

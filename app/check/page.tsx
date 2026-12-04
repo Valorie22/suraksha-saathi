@@ -84,19 +84,17 @@ export default function CheckPage() {
 
   return (
     <>
-      <h1>🔍 {t.checkTitle}</h1>
-      {!message && !photo?.base64 && !result && (
-        <div className="btn-row">
-          <SpeakButton text={t.checkSpeech} />
-        </div>
-      )}
+      <div className="page-head">
+        <h1><span aria-hidden>🔍</span> {t.checkTitle}</h1>
+        {!message && !photo && !result && <p className="lead">{t.checkSpeech}</p>}
+      </div>
 
       {!message && !result && (
         <div className="card">
           <MicInput onSubmit={start} placeholder={t.checkPlaceholder} multiline disabled={busy} />
           <div className="btn-row" style={{ marginTop: 12 }}>
             {!photo ? (
-              <label className="btn file-btn">
+              <label className="btn file-btn block">
                 <span aria-hidden>📷</span> {t.addPhoto}
                 <input
                   type="file"
@@ -138,7 +136,7 @@ export default function CheckPage() {
         </div>
       )}
 
-      {busy && <p className="progress" aria-live="polite">⏳ {t.thinking}</p>}
+      {busy && <p className="thinking" aria-live="polite">{t.thinking}</p>}
 
       <div ref={resultRef} aria-live="polite">
         {asking && !busy && (
@@ -167,16 +165,16 @@ export default function CheckPage() {
               <span className="icon" aria-hidden>{ICON[result.verdict]}</span>
               {verdictWord(result.verdict)}
             </div>
-            <p><span className="label">{t.reasonLabel}:</span> {result.reason}</p>
-            <p><span className="label">{t.nextLabel}:</span> {result.nextStep}</p>
+            <p className="row"><span className="label">💬 {t.reasonLabel}</span>{result.reason}</p>
+            <p className="row"><span className="label">👉 {t.nextLabel}</span>{result.nextStep}</p>
           </div>
         )}
 
         {result?.kind === "own_problem" && (
           <div className="verdict unsure">
             <div className="tag"><span className="icon" aria-hidden>🏦</span>{t.helpAdviceTitle}</div>
-            <p>{result.reason}</p>
-            <p><span className="label">{t.nextLabel}:</span> {result.nextStep}</p>
+            <p className="row">{result.reason}</p>
+            <p className="row"><span className="label">👉 {t.nextLabel}</span>{result.nextStep}</p>
           </div>
         )}
 
@@ -190,7 +188,7 @@ export default function CheckPage() {
                 <li key={i} className={l.risk}>
                   <strong>{l.risk === "high" ? "⛔ " + t.linkHigh : l.risk === "medium" ? "⚠️ " + t.linkMedium : "✅ " + t.linkLow}</strong>
                   {/* Shown as plain text on purpose: scam links are never clickable here. */}
-                  <div>{l.host}</div>
+                  <div className="host">{l.host}</div>
                   <ul className="list-plain">{l.reasons.map((r, j) => <li key={j}>{r}</li>)}</ul>
                 </li>
               ))}
@@ -199,9 +197,9 @@ export default function CheckPage() {
         )}
 
         {done && (
-          <div className="btn-row" style={{ marginTop: 16 }}>
+          <div className="btn-col" style={{ marginTop: 16 }}>
+            <button className="btn primary block" onClick={reset}>↺ {t.checkAnother}</button>
             <SpeakButton text={spokenFor(result)} />
-            <button className="btn primary" onClick={reset}>{t.checkAnother}</button>
           </div>
         )}
         {done && result.mode === "rules" && <p className="note" style={{ marginTop: 8 }}>{t.aiOff}</p>}

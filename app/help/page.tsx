@@ -68,7 +68,9 @@ export default function HelpPage() {
 
   return (
     <>
-      <h1>🆘 {t.helpTitle}</h1>
+      <div className="page-head">
+        <h1><span aria-hidden>🆘</span> {t.helpTitle}</h1>
+      </div>
 
       {stage === "urgent" && (
         <>
@@ -80,11 +82,13 @@ export default function HelpPage() {
           </div>
           <a className="big-btn help" href="tel:1930">
             <span className="icon" aria-hidden>📞</span>
-            <span><strong>{t.call1930}</strong><small>{t.call1930Sub}</small></span>
+            <span className="text"><strong>{t.call1930}</strong><small>{t.call1930Sub}</small></span>
+            <span className="chev" aria-hidden>›</span>
           </a>
           <button className="big-btn check" onClick={() => { setShowBank(true); speak(t.callBankInfo, lang); }}>
             <span className="icon" aria-hidden>🏦</span>
-            <span><strong>{t.callBank}</strong><small>💳 / 📒</small></span>
+            <span className="text"><strong>{t.callBank}</strong><small>💳 📒</small></span>
+            <span className="chev" aria-hidden>›</span>
           </button>
           {showBank && <div className="banner">{t.callBankInfo}</div>}
           <div className="btn-row">
@@ -99,6 +103,7 @@ export default function HelpPage() {
           <p className="banner">🔒 {t.noSecrets}</p>
           <div className="card">
             <p className="progress">{t.questionOf(qNumber, total)}</p>
+            <div className="bar" aria-hidden style={{ margin: "6px 0 14px" }}><span style={{ width: `${(qNumber / total) * 100}%` }} /></div>
             <h2>{QUESTIONS[lang][current]}</h2>
             {CHIPS[current] && (
               <div className="chips" style={{ margin: "8px 0 12px" }}>
@@ -112,16 +117,17 @@ export default function HelpPage() {
               <SpeakButton text={QUESTIONS[lang][current]} />
               <button className="btn ghost" onClick={() => answer(null)} disabled={busy}>{t.skip} ⏭️</button>
             </div>
-            {busy && <p className="progress">⏳ {t.thinking}</p>}
+            {busy && <p className="thinking">{t.thinking}</p>}
           </div>
-          <a className="btn danger" href="tel:1930">📞 {t.call1930}</a>
         </>
       )}
 
       {stage === "summary" && (
         <>
-          <h2>{t.summaryTitle}</h2>
-          <p className="lead">{t.summaryIntro}</p>
+          <div className="verdict safe">
+            <div className="tag"><span className="icon" aria-hidden>📝</span>{t.summaryTitle}</div>
+            <p className="row">{t.summaryIntro}</p>
+          </div>
           <pre className="summary">{summary}</pre>
           <div className="btn-row">
             <button className="btn primary" onClick={() => speak(spokenSummary(facts, lang), lang)}>🔊 {t.readAloud}</button>
@@ -143,7 +149,7 @@ export default function HelpPage() {
             <a className="btn danger" href="tel:1930">📞 {t.call1930}</a>
             <a className="btn" href="https://cybercrime.gov.in" target="_blank" rel="noreferrer">🌐 {t.openPortal}</a>
           </div>
-          <button className="btn ghost" onClick={() => { setFacts({}); setAsked([]); setCurrent("what"); setStage("urgent"); }}>{t.startOver}</button>
+          <button className="btn ghost block" onClick={() => { setFacts({}); setAsked([]); setCurrent("what"); setStage("urgent"); }}>↺ {t.startOver}</button>
         </>
       )}
     </>

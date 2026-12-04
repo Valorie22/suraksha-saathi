@@ -82,13 +82,16 @@ export default function DrillPage() {
   if (!sc) {
     return (
       <>
-        <h1>🎭 {t.drillTitle}</h1>
-        <p className="lead">{t.drillSpeech}</p>
+        <div className="page-head">
+          <h1><span aria-hidden>🎭</span> {t.drillTitle}</h1>
+          <p className="lead">{t.drillSpeech}</p>
+        </div>
         <p className="banner">🔒 {t.practiceWarning}</p>
         {SCENARIOS.map((s) => (
           <button key={s.id} className="big-btn drill" onClick={() => begin(s)}>
             <span className="icon" aria-hidden>{s.icon}</span>
-            <span><strong>{s.title[lang]}</strong></span>
+            <span className="text"><strong>{s.title[lang]}</strong></span>
+            <span className="chev" aria-hidden>›</span>
           </button>
         ))}
       </>
@@ -99,7 +102,9 @@ export default function DrillPage() {
 
   return (
     <>
-      <h1>{sc.icon} {sc.title[lang]}</h1>
+      <div className="page-head">
+        <h1><span aria-hidden>{sc.icon}</span> {sc.title[lang]}</h1>
+      </div>
       <p className="banner">🔒 {t.practiceWarning}</p>
       <div className="chat">
         {lines.map((l, i) => (
@@ -107,7 +112,7 @@ export default function DrillPage() {
             <span className="who">{l.role === "scammer" ? "🎭 " + t.scammerLabel : "🙂 " + t.youLabel}</span>
             {l.text}
             {l.role === "scammer" && (
-              <button className="btn ghost" style={{ minHeight: 40, marginTop: 6 }} onClick={() => speak(l.text, lang, SCAMMER_VOICE)}>🔊</button>
+              <div><button className="btn ghost replay" onClick={() => speak(l.text, lang, SCAMMER_VOICE)} aria-label={t.hearAgain}>🔊 {t.hearAgain}</button></div>
             )}
           </div>
         ))}
@@ -118,35 +123,36 @@ export default function DrillPage() {
           <p className="progress">{t.yourTurn}</p>
           <MicInput onSubmit={reply} disabled={busy} />
           <button className="btn danger" style={{ width: "100%", marginTop: 12 }} onClick={hangUp} disabled={busy}>📵 {t.endCall}</button>
-          {busy && <p className="progress">⏳</p>}
+          {busy && <p className="thinking">…</p>}
         </div>
       )}
 
       {d && (
         <div className="card" aria-live="polite">
-          <h2>📝 {t.debriefTitle}</h2>
           <div className={`verdict ${d.refused ? "safe" : d.fellFor.length ? "scam" : "unsure"}`}>
-            <div className="tag"><span className="icon" aria-hidden>{d.refused ? "🏆" : "💡"}</span></div>
-            <p>{d.refused ? t.greatJob : t.goodTry}</p>
+            <div className="tag"><span className="icon" aria-hidden>{d.refused ? "🏆" : "💡"}</span>{t.debriefTitle}</div>
+            <p className="row">{d.refused ? t.greatJob : t.goodTry}</p>
           </div>
           {d.fellFor.length > 0 && (
-            <>
-              <h2 style={{ marginTop: 16 }}>⛔ {t.fellFor}</h2>
+            <div className="debrief-block bad">
+              <h2>⛔ {t.fellFor}</h2>
               <ul className="list-plain">
                 {d.fellFor.map((id) => <li key={id}><strong>{SIGNS[id].name[lang]}</strong><br />{SIGNS[id].why[lang]}</li>)}
               </ul>
-            </>
+            </div>
           )}
           {d.spotted.length > 0 && (
-            <>
-              <h2 style={{ marginTop: 16 }}>✅ {t.spotted}</h2>
+            <div className="debrief-block good">
+              <h2>✅ {t.spotted}</h2>
               <ul className="list-plain">{d.spotted.map((id) => <li key={id}>{SIGNS[id].name[lang]}</li>)}</ul>
-            </>
+            </div>
           )}
-          <h2 style={{ marginTop: 16 }}>⚠️ {t.missed}</h2>
-          <ul className="list-plain">
-            {d.all.map((id) => <li key={id}><strong>{SIGNS[id].name[lang]}</strong> — {SIGNS[id].why[lang]}</li>)}
-          </ul>
+          <div className="debrief-block info">
+            <h2>⚠️ {t.missed}</h2>
+            <ul className="list-plain">
+              {d.all.map((id) => <li key={id}><strong>{SIGNS[id].name[lang]}</strong> — {SIGNS[id].why[lang]}</li>)}
+            </ul>
+          </div>
           <div className="btn-row" style={{ marginTop: 16 }}>
             <button className="btn primary" onClick={() => setSc(null)}>{t.tryAnother}</button>
           </div>

@@ -16,7 +16,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <span aria-hidden>🏠</span> {t.home}
           </Link>
         ) : (
-          <span className="brand">🛡️ {t.appName}</span>
+          <span className="brand">
+            <span className="logo" aria-hidden>🛡️</span>
+            <span className="name">{t.appName.split(" ").map((w, i) => <span key={i} style={{ display: "block" }}>{w}</span>)}</span>
+          </span>
         )}
         <div className="lang-toggle" role="group" aria-label="Language">
           {LANG_ORDER.map((l) => (
@@ -37,7 +40,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <main className="content">{children}</main>
       <footer className="sos">
         <a href="tel:1930" className="sos-btn">
-          <span aria-hidden>📞</span>
+          <span className="phone" aria-hidden>📞</span>
           <span>
             <strong>{t.call1930}</strong>
             <small>{t.call1930Sub}</small>
