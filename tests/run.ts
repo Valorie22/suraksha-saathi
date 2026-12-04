@@ -5,6 +5,7 @@ import { sanitizeHelperText, sanitizeScammerText, redactSecrets } from "../lib/s
 import { checkLink } from "../lib/links";
 import { extractFacts, buildSummary } from "../lib/complaint";
 import { classifyReply, buildDebrief, getScenario } from "../lib/scenarios";
+import { checkPayees, checkUpi } from "../lib/upi";
 
 let pass = 0, fail = 0;
 function ok(name: string, cond: boolean, extra?: unknown) {
@@ -56,6 +57,28 @@ ok("allows 'did they ask for your OTP?'", sanitizeHelperText("Did they ask you t
 ok("still blocks 'please share your OTP'", !/please share your otp/i.test(sanitizeHelperText("Please share your OTP.", "en").text));
 const alert = ruleDecision("Your OTP for login is 482913. Do not share it with anyone. -SBI", ["no"], "en");
 ok("real bank OTP alert is not called a scam", !(alert.kind === "verdict" && alert.verdict === "scam"), alert);
+
+console.log("UPI ID / number checker");
+const risk = (id: string) => checkUpi(id, "en").risk;
+ok("refund UPI ID = high", risk("sbi.refund.help@ybl") === "high");
+ok("KYC UPI ID = high", risk("kyc.update@paytm") === "high");
+ok("customer care UPI ID = high", risk("customercare@okaxis") === "high");
+ok("bank name on personal UPI = high", risk("amazonrefund@okicici") === "high");
+ok("police UPI ID = high", risk("cbi.case@upi") === "high");
+ok("plain name UPI = can't tell (never 'safe')", risk("ramesh.kumar@oksbi") === "info");
+ok("name 'alice' not mistaken for LIC", risk("alice@ybl") === "info");
+ok("name 'lucky' not flagged", risk("lucky.sharma@ybl") === "info");
+ok("random digits UPI = medium", risk("ramesh83749201@ybl") === "medium");
+ok("unusual handle = medium", risk("ramesh@xyzpay") === "medium");
+const found = checkPayees("Pay Rs 10 to refund.help@ybl. Or call 9876543210 or 1800-123-4567. Email me at a.b@gmail.com. Call 1930 if unsure.", "en");
+ok("finds UPI ID at end of sentence", found.some((p) => p.value === "refund.help@ybl"));
+ok("ignores email addresses", !found.some((p) => p.value.includes("gmail")));
+ok("finds mobile number", found.some((p) => p.kind === "phone" && p.value.includes("9876543210")));
+ok("toll-free number = be careful", found.some((p) => p.value.startsWith("1800") && p.risk === "medium"));
+ok("1930 = official", found.some((p) => p.value === "1930" && p.risk === "official"));
+ok("amount 'Rs 25000' is not a phone number", checkPayees("Pay Rs 25000 today", "en").length === 0);
+const upiScam = ruleDecision("Your refund is pending. Pay Rs 10 verification to sbi.refund.help@ybl to receive it", [], "en");
+ok("message with fake refund UPI ID → scam", upiScam.kind === "verdict" && upiScam.verdict === "scam", upiScam);
 
 console.log("Link checker");
 ok("look-alike bank link = high", checkLink("http://sbi-kyc-update.xyz/login", "en").risk === "high");

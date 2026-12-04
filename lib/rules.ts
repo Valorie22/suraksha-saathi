@@ -5,11 +5,12 @@
 import type { Lang } from "./i18n";
 import { NO_WORDS, YES_WORDS } from "./i18n";
 import { checkLinks, type LinkReport } from "./links";
+import { checkPayees, type PayeeReport } from "./upi";
 
 export type SignalId =
   | "asks_secret" | "account_threat" | "urgency" | "police_threat" | "courier" | "prize"
   | "money_request" | "remote_app" | "job_task" | "collect_request" | "electricity"
-  | "secrecy" | "bad_link" | "investment" | "impersonation";
+  | "secrecy" | "bad_link" | "investment" | "impersonation" | "bad_upi";
 
 type Signal = { id: SignalId; weight: number; re: RegExp };
 
@@ -45,6 +46,7 @@ export const SIGNAL_TEXT: Record<SignalId, Record<Lang, string>> = {
   secrecy: { en: "They tell you to keep it secret or stay on the call.", hi: "वे बात छिपाने या कॉल पर बने रहने को कह रहे हैं।", ta: "ரகசியமாக வைக்க அல்லது அழைப்பில் இருக்கச் சொல்கிறார்கள்." },
   bad_link: { en: "The link in the message looks fake.", hi: "मैसेज का लिंक नकली लगता है।", ta: "மெசேஜில் உள்ள இணைப்பு போலியாகத் தெரிகிறது." },
   investment: { en: "Guaranteed or double returns are always a lie.", hi: "पक्का या डबल मुनाफ़ा हमेशा झूठ होता है।", ta: "உத்தரவாத அல்லது இரட்டிப்பு லாபம் எப்போதும் பொய்." },
+  bad_upi: { en: "They ask you to pay a UPI ID that pretends to be a bank, company or police.", hi: "वे ऐसी UPI ID पर पैसे माँग रहे हैं जो बैंक, कंपनी या पुलिस होने का नाटक करती है।", ta: "வங்கி, நிறுவனம் அல்லது காவல் போல் நடிக்கும் UPI ID-க்கு பணம் கேட்கிறார்கள்." },
   impersonation: { en: "They pretend to be your bank or an official.", hi: "वे आपका बैंक या कोई अफ़सर होने का नाटक कर रहे हैं।", ta: "உங்கள் வங்கி அல்லது அதிகாரி போல நடிக்கிறார்கள்." },
 };
 
@@ -61,6 +63,7 @@ export type RuleResult = {
   signals: SignalId[];
   score: number;
   links: LinkReport[];
+  payees: PayeeReport[];
   alreadyLost: boolean;
   ownProblem: boolean;
 };
@@ -82,11 +85,14 @@ export function analyse(text: string, lang: Lang): RuleResult {
   const links = checkLinks(text, lang);
   if (links.some((l) => l.risk === "high")) { signals.push("bad_link"); score += 3; }
   else if (links.some((l) => l.risk === "medium")) { signals.push("bad_link"); score += 1; }
+  // UPI IDs and phone numbers in the message.
+  const payees = checkPayees(text, lang);
+  if (payees.some((p) => p.kind === "upi" && p.risk === "high")) { signals.push("bad_upi"); score += 3; }
   // Combinations that are almost always scams.
   if (signals.includes("courier") && (signals.includes("money_request") || signals.includes("bad_link"))) score += 2;
   if (signals.includes("account_threat") && signals.includes("bad_link")) score += 2;
   const ownProblem = OWN_PROBLEM.test(text) && !MESSAGE_CUES.test(text);
-  return { signals, score, links, alreadyLost: ALREADY_LOST.test(text), ownProblem };
+  return { signals, score, links, payees, alreadyLost: ALREADY_LOST.test(text), ownProblem };
 }
 
 export type Verdict = "scam" | "safe" | "unsure";

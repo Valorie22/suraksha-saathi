@@ -8,13 +8,14 @@ import { speak, stopSpeaking } from "@/lib/speech";
 import { compressImage } from "@/lib/image";
 import { MAX_SECONDS, startRecording, toClip, type AudioClip } from "@/lib/audio";
 import type { LinkReport } from "@/lib/links";
+import { PAYEE_RULE, type PayeeReport } from "@/lib/upi";
 
 type Result =
   | { kind: "question"; question: string }
   | { kind: "verdict"; verdict: "scam" | "safe" | "unsure"; reason: string; nextStep: string }
   | { kind: "own_problem"; reason: string; nextStep: string }
   | { kind: "error"; message: string };
-type Extra = { links?: LinkReport[]; alreadyLost?: boolean; extracted?: string; mode?: "ai" | "rules" };
+type Extra = { links?: LinkReport[]; payees?: PayeeReport[]; alreadyLost?: boolean; extracted?: string; mode?: "ai" | "rules" };
 type Photo = { mime: string; base64: string; preview: string };
 
 const ICON = { scam: "⛔", safe: "✅", unsure: "⚠️" } as const;
@@ -278,6 +279,24 @@ export default function CheckPage() {
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+
+        {done && result.payees && result.payees.length > 0 && (
+          <div className="card" style={{ marginTop: 16 }}>
+            <h2>💳 {t.payeeTitle}</h2>
+            <ul className="links">
+              {result.payees.map((p, i) => (
+                <li key={i} className={p.risk === "high" ? "high" : p.risk === "official" ? "low" : p.risk === "medium" ? "medium" : "info"}>
+                  <strong>
+                    {p.risk === "high" ? "⛔ " + t.payeeHigh : p.risk === "medium" ? "⚠️ " + t.payeeMedium : p.risk === "official" ? "✅ " + t.payeeOfficial : "ℹ️ " + t.payeeInfo}
+                  </strong>
+                  <div className="host">{p.kind === "upi" ? "UPI: " : "📞 "}{p.value}</div>
+                  <ul className="list-plain">{p.reasons.map((r, j) => <li key={j}>{r}</li>)}</ul>
+                </li>
+              ))}
+            </ul>
+            {result.payees.some((p) => p.kind === "upi") && <p className="banner" style={{ marginTop: 12 }}>💡 {PAYEE_RULE[lang]}</p>}
           </div>
         )}
 

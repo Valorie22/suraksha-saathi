@@ -60,6 +60,7 @@ export async function POST(req: Request) {
   const hints = JSON.stringify({
     signals: rules.signals.map((s) => SIGNAL_TEXT[s].en),
     links: rules.links.map((l) => ({ host: l.host, risk: l.risk })),
+    upi_and_phone: rules.payees.map((p) => ({ value: p.value, risk: p.risk })),
   });
 
   // Ask the AI (fast model, 9 s limit). If it fails we use the rule engine.
@@ -81,13 +82,14 @@ export async function POST(req: Request) {
     rules.score += more.score;
     // Add links found in the photo, without listing the same website twice.
     for (const l of more.links) if (!rules.links.some((x) => x.host === l.host)) rules.links.push(l);
+    for (const p of more.payees) if (!rules.payees.some((x) => x.value === p.value)) rules.payees.push(p);
   }
   if (image && !ai && !text.trim()) {
     return NextResponse.json({ kind: "error", message: audio ? NO_AUDIO[lang] : NO_PHOTO[lang] });
   }
 
   const alreadyLost = rules.alreadyLost || !!ai?.already_lost;
-  const base = { links: rules.links, alreadyLost, extracted, mode: ai ? "ai" : "rules" };
+  const base = { links: rules.links, payees: rules.payees, alreadyLost, extracted, mode: ai ? "ai" : "rules" };
 
   if (!ai) {
     const r = ruleDecision(text + "\n" + extracted, answers, lang);

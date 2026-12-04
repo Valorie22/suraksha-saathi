@@ -274,3 +274,4 @@ html[lang="ta"] .sos-btn small { font-size: 14px; }
 .media-box, .btn-col > * { min-width: 0; }
 .media-box audio { display: block; width: 100%; min-width: 0; max-width: 100%; height: 48px; }
 .card { min-width: 0; overflow: hidden; }
+.links .info { border-color: var(--line); background: var(--surface-2); }

@@ -66,6 +66,11 @@ type Dict = {
   nextLabel: string;
   checkAnother: string;
   linkTitle: string;
+  payeeTitle: string;
+  payeeHigh: string;
+  payeeMedium: string;
+  payeeInfo: string;
+  payeeOfficial: string;
   linkHigh: string;
   linkMedium: string;
   linkLow: string;
@@ -169,6 +174,11 @@ export const T: Record<Lang, Dict> = {
     nextLabel: "What to do",
     checkAnother: "Check another message",
     linkTitle: "Link check",
+    payeeTitle: "UPI ID / number check",
+    payeeHigh: "Fake-looking",
+    payeeMedium: "Be careful",
+    payeeInfo: "Can't tell who this is",
+    payeeOfficial: "Official helpline",
     linkHigh: "Dangerous link",
     linkMedium: "Suspicious link",
     linkLow: "No problem found",
@@ -274,6 +284,11 @@ export const T: Record<Lang, Dict> = {
     nextLabel: "क्या करें",
     checkAnother: "दूसरा मैसेज जाँचें",
     linkTitle: "लिंक की जाँच",
+    payeeTitle: "UPI ID / नंबर की जाँच",
+    payeeHigh: "नकली लगती है",
+    payeeMedium: "सावधान रहें",
+    payeeInfo: "पता नहीं यह किसकी है",
+    payeeOfficial: "असली हेल्पलाइन",
     linkHigh: "ख़तरनाक लिंक",
     linkMedium: "शक वाला लिंक",
     linkLow: "कोई दिक्कत नहीं मिली",
@@ -379,6 +394,11 @@ export const T: Record<Lang, Dict> = {
     nextLabel: "என்ன செய்வது",
     checkAnother: "இன்னொரு மெசேஜ் சோதிக்க",
     linkTitle: "இணைப்புச் சோதனை",
+    payeeTitle: "UPI ID / எண் சோதனை",
+    payeeHigh: "போலியாகத் தெரிகிறது",
+    payeeMedium: "கவனமாக இருங்கள்",
+    payeeInfo: "இது யாருடையது என்று தெரியவில்லை",
+    payeeOfficial: "அதிகாரப்பூர்வ உதவி எண்",
     linkHigh: "ஆபத்தான இணைப்பு",
     linkMedium: "சந்தேகமான இணைப்பு",
     linkLow: "பிரச்சனை எதுவும் இல்லை",

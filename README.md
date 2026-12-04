@@ -15,6 +15,7 @@
 ### Bonus features
 - 📷 **Screenshot understanding**: reads the text in a photo of the message (needs an AI key).
 - 🎧 **Voice note & call recording check**: upload a WhatsApp voice note or call recording (.opus, .ogg, .m4a, .mp3, .wav), or tap **Record a call on speaker**. The app converts it in the browser to a small 16 kHz WAV (first 90 s), the AI listens, shows **"What I heard"** (a transcript), and gives the same spoken Scam / Looks safe / Not sure answer. The safety rules also run on the transcript (needs a Gemini key).
+- 💳 **UPI ID & phone number checker**: finds every UPI ID and phone number in a message, photo or recording (or one you type, like `sbi.refund.help@ybl`). It flags official-sounding words (refund, KYC, helpdesk), bank or company names on a personal UPI app ID, police words, random-looking IDs and "helpline" numbers from messages. It never says an ID is "safe" (there is no public owner lookup), and always reminds: *you never pay, scan or enter your PIN to receive money*. Works without AI.
 - 🔗 **Link checker**: flags short links, look-alike bank or brand names (e.g. `sbi-kyc-update.xyz`), risky domain endings, IP addresses and missing https. Scam links are **never clickable** in the app.
 - 🗣️ **Hinglish** + a **second Indian language (Tamil)**, for both voice and screen.
 - ⚡ **Fast replies**: the fast AI model with a 9-second limit; a built-in rule engine answers instantly if the AI is slow or not set up.
@@ -60,12 +61,13 @@ Every AI reply goes through [`lib/safety.ts`](lib/safety.ts) before it is shown 
 | `app/drill/page.tsx`, `app/api/drill/route.ts`, `lib/scenarios.ts` | Part C |
 | `lib/rules.ts` | Scam rule engine (English, Hindi, Hinglish, Tamil) |
 | `lib/links.ts` | Link checker |
+| `lib/upi.ts` | UPI ID and phone number checker |
 | `lib/audio.ts` | Voice note / call recording: convert to WAV, record from the mic |
 | `lib/safety.ts` | Safety filter |
 | `lib/prompts.ts`, `lib/ai.ts` | AI prompts and client |
 | `lib/speech.ts` | Voice in/out |
 | `lib/i18n.ts` | All text in 3 languages |
-| `tests/run.ts` | 40 checks for the rules, safety filter, links, complaint and drill |
+| `tests/run.ts` | 62 checks for the rules, safety filter, links, complaint and drill |
 | `samples/messages.md` | Test messages we wrote ourselves |
 
 ## How to run
@@ -76,7 +78,7 @@ Needs Node.js 18+.
 npm install
 cp .env.example .env.local     # then add GEMINI_API_KEY (or OPENAI_API_KEY); optional
 npm run dev                    # open http://localhost:3000
-npm test                       # runs the 40 logic checks (no key needed)
+npm test                       # runs the 62 logic checks (no key needed)
 ```
 
 **On a phone:** deploy to Vercel (import the repo, add `GEMINI_API_KEY` as an environment variable) and open the link in Chrome on Android. The mic needs HTTPS, which Vercel provides. On a laptop, use Chrome.
