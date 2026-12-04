@@ -2,8 +2,6 @@
 
 **EnfoldAI Hackathon, Voice Track.** A phone web app for people in India aged 50–65 who use WhatsApp and UPI but read little on screen. It works fully by voice, with big buttons and short sentences, in **Hindi, English and Tamil** (and it understands Hinglish).
 
-**🌐 Live app: https://suraksha-saathi-voice.vercel.app** (open on a phone in Chrome; allow the microphone when asked)
-
 > One line: an older person talks to the app in Hindi, and it tells them if a message is a scam, helps them right away if they've been scammed, and lets them practise saying no to scam calls.
 
 ## What works
@@ -83,7 +81,7 @@ npm run dev                    # open http://localhost:3000
 npm test                       # runs the 62 logic checks (no key needed)
 ```
 
-**On a phone:** open https://suraksha-saathi-voice.vercel.app in Chrome on Android. To host your own copy, import the repo on Vercel and add `GEMINI_API_KEY` (and `GEMINI_MODEL=gemini-3.5-flash-lite`) as environment variables. The mic needs HTTPS, which Vercel provides. On a laptop, use Chrome.
+**On a phone:** deploy to Vercel: import the repo and add `GEMINI_API_KEY` and `GEMINI_MODEL=gemini-3.5-flash-lite` as environment variables, then open the link in Chrome on Android. The mic needs HTTPS, which Vercel provides. On a laptop, use Chrome.
 
 ## Try it (success tests)
 - **Part A:** paste any scam from [`samples/messages.md`](samples/messages.md). The verdict is spoken in a few seconds (instant in rule-only mode).
