@@ -34,7 +34,7 @@ export async function callAI(opts: {
 }
 
 async function gemini(opts: Parameters<typeof callAI>[0], signal: AbortSignal) {
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const contents = opts.messages.map((m, i) => {
     const parts: any[] = [{ text: m.text }];
     if (opts.image && i === opts.messages.length - 1 && m.role === "user") {
@@ -51,15 +51,16 @@ async function gemini(opts: Parameters<typeof callAI>[0], signal: AbortSignal) {
       contents,
       generationConfig: {
         temperature: opts.temperature ?? 0.3,
-        maxOutputTokens: 800,
+        // Newer models may "think" first; leave room so the answer is not cut off.
+        maxOutputTokens: 2048,
         ...(opts.json ? { responseMimeType: "application/json" } : {}),
-        ...(model.includes("flash") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+        ...(model.startsWith("gemini-2.5-flash") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
       },
     }),
   });
   if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const data = await res.json();
-  return (data.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? "").join("") || null;
+  return (data.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? "").join("") || null;
 }
 
 async function openai(opts: Parameters<typeof callAI>[0], signal: AbortSignal) {

@@ -48,7 +48,7 @@ Every AI reply goes through [`lib/safety.ts`](lib/safety.ts) before it is shown 
 
 - **Frontend:** Next.js 15 + React 19, mobile-first CSS, no UI library.
 - **Voice:** the browser's built-in `SpeechRecognition` and `speechSynthesis`. No extra app; it works in Chrome on Android.
-- **AI:** Google Gemini (`gemini-2.5-flash` by default) or OpenAI (`gpt-4o-mini`), called from the server only, so keys never reach the phone.
+- **AI:** Google Gemini (`gemini-3.5-flash-lite` by default) or OpenAI (`gpt-4o-mini`), called from the server only, so keys never reach the phone.
 - **Works without an AI key:** the rule engine handles Parts A, B and C on its own (only screenshot reading needs AI).
 
 | File | What's in it |
