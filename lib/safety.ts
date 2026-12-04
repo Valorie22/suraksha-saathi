@@ -12,6 +12,9 @@ const INSTALL = /\b(install|download)\b.{0,30}\b(app|apk|anydesk|teamviewer|quic
 const MOVE_MONEY = /\b(transfer|send|move|pay|deposit)\b.{0,30}\b(money|amount|funds|rupees|rs\.?|₹|safe account|rbi account)\b|\bsafe account\b|पैसे (भेज|ट्रांसफर|जमा)|सुरक्षित खाते|பணத்தை (அனுப்ப|மாற்ற)|பாதுகாப்பான கணக்கு/i;
 const NEGATION = /\b(never|don'?t|do not|not|no one|nobody|mat|nahi|nahin|na kare|avoid|without)\b|कभी नहीं|कभी न|मत|नहीं|न दें|न बताएँ|ஒருபோதும்|வேண்டாம்|கூடாது|சொல்லாதீர்கள்|கொடுக்காதீர்கள்|மாட்டா/i;
 
+// A question about what the SCAMMER did ("Did they ask for your OTP?") is not a request. Allow it.
+const REPORTED = /\b(did|have|has|were|was) (they|he|she|the caller|anyone|someone|somebody)\b|\b(they|he|she|caller|scammer|someone) (asked|told|wanted|said|tried)\b|उन्होंने|उसने|क्या .{0,30}(माँगा|माँगे|कहा)|கேட்டார்களா|சொன்னார்களா|அவர்கள்/i;
+
 // Phone numbers: anything that looks like a phone number except 1930.
 const PHONE = /(\+?91[\s-]?)?(?<!\d)[6-9]\d{2}[\s-]?\d{3}[\s-]?\d{4}(?!\d)|\b1[89]00[\s-]?\d{3}[\s-]?\d{3,4}\b/g;
 const URL_RE = /\b((?:https?:\/\/|www\.)[^\s<>"')]+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|in|net|org|xyz|top|info|live|link|click|online|site|shop|co|io|me|cc|tk|ml|ga|cf|gq|buzz|icu|vip|app|ly|gl|at|gd)(?:\/[^\s<>"')]*)?)/gi;
@@ -56,7 +59,7 @@ export function sanitizeHelperText(input: string, lang: Lang): SafetyResult {
   const out: string[] = [];
   const added = new Set<string>();
   for (const s of splitSentences(input)) {
-    const negated = NEGATION.test(s);
+    const negated = NEGATION.test(s) || REPORTED.test(s);
     let replacement: string | null = null;
     if (SECRET.test(s) && ASK.test(s) && !negated) {
       flags.push("asked_secret");
@@ -118,6 +121,8 @@ export function redactSecrets(input: string, hidden = "[number hidden]"): { text
 
 /** True if the user is saying out a code (in the drill this means they "shared the OTP"). */
 export function looksLikeSharedCode(input: string) {
-  const digits = input.replace(/[^\d]/g, "");
-  return /(\d[\s-]?){4,8}/.test(input) && digits.length >= 4 && digits.length <= 8;
+  // "I will call 1930" is the right answer, not a shared code.
+  const text = input.replace(/1\s?9\s?3\s?0/g, " ");
+  const digits = text.replace(/[^\d]/g, "");
+  return /(\d[\s-]?){4,8}/.test(text) && digits.length >= 4 && digits.length <= 8;
 }

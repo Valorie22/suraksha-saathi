@@ -33,8 +33,26 @@ export async function callAI(opts: {
   }
 }
 
+// Free Gemini keys have a small per-minute limit for each model. If the main model is busy (503)
+// or over its limit (429), try the next model: each one has its own free quota.
+const BACKUP_MODELS = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash"];
+
 async function gemini(opts: Parameters<typeof callAI>[0], signal: AbortSignal) {
-  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const main = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const models = [main, ...BACKUP_MODELS.filter((m) => m !== main)];
+  let lastError: Error | null = null;
+  for (const model of models) {
+    try {
+      return await geminiOnce(model, opts, signal);
+    } catch (e) {
+      lastError = e as Error;
+      if (signal.aborted || !/Gemini (429|503|500|404)/.test(lastError.message)) break;
+    }
+  }
+  throw lastError ?? new Error("Gemini failed");
+}
+
+async function geminiOnce(model: string, opts: Parameters<typeof callAI>[0], signal: AbortSignal) {
   const contents = opts.messages.map((m, i) => {
     const parts: any[] = [{ text: m.text }];
     if (opts.image && i === opts.messages.length - 1 && m.role === "user") {

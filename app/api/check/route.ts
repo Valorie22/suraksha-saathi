@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { Lang } from "@/lib/i18n";
 import { callAI, parseJSON, aiProvider } from "@/lib/ai";
 import { checkPrompt } from "@/lib/prompts";
-import { analyse, ruleDecision, NEXT_STEPS, SIGNAL_TEXT, topReason, type Verdict } from "@/lib/rules";
+import { analyse, ruleDecision, NEXT_STEPS, SIGNAL_TEXT, topReason, FOLLOW_UPS, SAFE_REASON, UNSURE_REASON, OWN_REASON, type Verdict } from "@/lib/rules";
 import { redactSecrets, sanitizeHelperText } from "@/lib/safety";
 
 export const runtime = "nodejs";
@@ -81,20 +81,29 @@ export async function POST(req: Request) {
     return NextResponse.json({ ...r, ...base });
   }
 
-  const clean = (s?: string) => sanitizeHelperText(s ?? "", lang).text;
+  // The answer is read aloud by a Hindi or Tamil voice, so it must be in that script.
+  // If the AI slips into Roman letters (e.g. after a Hinglish message), use our own written line instead.
+  const SCRIPT: Partial<Record<Lang, RegExp>> = { hi: /[ऀ-ॿ]/, ta: /[஀-௿]/ };
+  const clean = (s: string | undefined, fallback: string) => {
+    const t = sanitizeHelperText(s ?? "", lang).text;
+    if (!t || (SCRIPT[lang] && !SCRIPT[lang]!.test(t))) return fallback;
+    return t;
+  };
 
   if (ai.action === "ask" && answers.length < 2 && ai.question && rules.score < 5) {
-    return NextResponse.json({ kind: "question", question: clean(ai.question), ...base });
+    return NextResponse.json({ kind: "question", question: clean(ai.question, FOLLOW_UPS[lang][answers.length]), ...base });
   }
 
   if (ai.verdict === "help") {
-    return NextResponse.json({ kind: "own_problem", reason: clean(ai.reason), nextStep: clean(ai.next_step) || NEXT_STEPS.own_problem[lang], ...base });
+    // Fixed, carefully written advice for "my own account has a problem" (safest wording).
+    return NextResponse.json({ kind: "own_problem", reason: OWN_REASON[lang], nextStep: NEXT_STEPS.own_problem[lang], ...base });
   }
 
   // Combine AI and rules: strong rule evidence is never overruled by a "safe" answer.
   let verdict: Verdict = ai.verdict === "scam" || ai.verdict === "safe" || ai.verdict === "unsure" ? ai.verdict : "unsure";
-  let reason = clean(ai.reason);
-  let nextStep = clean(ai.next_step);
+  const fallbackReason = verdict === "safe" ? SAFE_REASON[lang] : verdict === "unsure" ? UNSURE_REASON[lang] : topReason(rules.signals, lang);
+  let reason = clean(ai.reason, fallbackReason);
+  let nextStep = clean(ai.next_step, NEXT_STEPS[verdict][lang]);
   if (verdict !== "scam" && rules.score >= 5) {
     verdict = "scam";
     reason = topReason(rules.signals, lang);

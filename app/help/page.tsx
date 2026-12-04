@@ -6,6 +6,7 @@ import { SpeakButton } from "@/components/SpeakButton";
 import { speak } from "@/lib/speech";
 import { buildSummary, CHIPS, FIELD_ORDER, QUESTIONS, spokenSummary, extractFacts, type Facts, type FieldId } from "@/lib/complaint";
 import { redactSecrets } from "@/lib/safety";
+import { NO_WORDS } from "@/lib/i18n";
 
 type Stage = "urgent" | "questions" | "summary";
 
@@ -31,7 +32,9 @@ export default function HelpPage() {
   const nextField = (f: Facts, done: FieldId[]): FieldId | null => FIELD_ORDER.find((id) => !done.includes(id) && !f[id]) ?? null;
 
   async function answer(raw: string | null) {
-    const value = raw ? redactSecrets(raw, t.secretHidden).text : "";
+    let value = raw ? redactSecrets(raw, t.secretHidden).text : "";
+    // A plain "no" to "do you have the transaction ID?" means it is not known.
+    if (current === "txn" && value.length < 15 && NO_WORDS.test(value)) value = t.notGiven;
     let f: Facts = { ...facts };
     if (value) f[current] = value;
     const done = [...asked, current];

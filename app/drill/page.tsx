@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LangProvider";
 import { MicInput } from "@/components/MicInput";
 import { speak } from "@/lib/speech";
-import { redactSecrets } from "@/lib/safety";
+import { looksLikeSharedCode, redactSecrets } from "@/lib/safety";
 import { buildDebrief, SCENARIOS, SIGNS, type ReplyLabel, type Scenario, type TurnResult } from "@/lib/scenarios";
 
 type Line = { role: "scammer" | "user"; text: string };
@@ -47,7 +47,8 @@ export default function DrillPage() {
   async function reply(raw: string) {
     if (!sc || ended) return;
     const { text } = redactSecrets(raw, t.secretHidden);
-    const shown = /\d{4,8}/.test(raw.replace(/\s/g, "")) && text === raw ? raw.replace(/\d/g, "•") : text;
+    // Hide a code the learner reads out (but keep "1930" visible: that's the right answer).
+    const shown = looksLikeSharedCode(raw) && text === raw ? raw.replace(/1\s?9\s?3\s?0/g, "§").replace(/\d/g, "•").replace(/§/g, "1930") : text;
     const newLines: Line[] = [...lines, { role: "user", text: shown }];
     setLines(newLines);
     setBusy(true);

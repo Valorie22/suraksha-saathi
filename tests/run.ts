@@ -51,6 +51,12 @@ ok("scammer lines never contain real numbers", !sanitizeScammerText("Call me on 
 ok("hides card numbers typed by user", !redactSecrets("my card 4111 1111 1111 1111").text.includes("4111"));
 ok("hides OTP typed by user", !redactSecrets("otp is 482913").text.includes("482913"));
 
+ok("allows AI question 'did they ask you to install an app?'", sanitizeHelperText("Did they ask you to install an app or share your screen?", "en").text.includes("install an app"));
+ok("allows 'did they ask for your OTP?'", sanitizeHelperText("Did they ask you to share your OTP?", "en").text.includes("OTP?"));
+ok("still blocks 'please share your OTP'", !/please share your otp/i.test(sanitizeHelperText("Please share your OTP.", "en").text));
+const alert = ruleDecision("Your OTP for login is 482913. Do not share it with anyone. -SBI", ["no"], "en");
+ok("real bank OTP alert is not called a scam", !(alert.kind === "verdict" && alert.verdict === "scam"), alert);
+
 console.log("Link checker");
 ok("look-alike bank link = high", checkLink("http://sbi-kyc-update.xyz/login", "en").risk === "high");
 ok("short link flagged", checkLink("bit.ly/abc", "en").risk !== "low");
@@ -73,6 +79,7 @@ ok("'no, I will call my bank' = refuse", classifyReply("No, I will call my bank 
 ok("'nahi, main bank jaunga' = refuse", classifyReply("nahi main bank jaunga") === "refuse");
 ok("saying digits = comply", classifyReply("4 8 2 9 1 3") === "comply");
 ok("'ok bata deta hoon' = comply", classifyReply("ok bata deta hoon") === "comply");
+ok("'No, I will call 1930' = refuse, not a shared code", classifyReply("இல்லை, நான் 1930 அழைக்கிறேன்") === "refuse" && classifyReply("No, I will call 1930") === "refuse");
 ok("'who are you?' = question", classifyReply("who are you?") === "question");
 const kyc = getScenario("kyc");
 const d = buildDebrief(kyc, [{ sign: "bank_kyc_threat", label: "question" }, { sign: "sms_link", label: "other" }, { sign: "otp_request", label: "comply" }, { sign: "pressure", label: "refuse" }], "en");

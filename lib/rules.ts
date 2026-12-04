@@ -55,6 +55,8 @@ const ALREADY_LOST = /\b(i (have |already )?(paid|sent|transferred|shared|gave|t
 const OWN_PROBLEM = /\b(my|mera|meri|mere)\b.{0,25}\b(account|khata|card|upi|sim)\b.{0,25}\b(block|blocked|band|freeze|frozen|not working|suspend)|मेरा .{0,20}(खाता|अकाउंट|कार्ड).{0,20}(बंद|ब्लॉक|फ्रीज़)|என் .{0,20}(கணக்கு|கார்டு).{0,20}(முடக்|வேலை செய்யவில்லை)/i;
 const MESSAGE_CUES = /dear customer|click|link|http|www\.|call (this|on)|सम्मानित ग्राहक|प्रिय ग्राहक|क्लिक|அழுத்தவும்|கிளிக்/i;
 
+const DONT_SHARE = /\b(do not|don'?t|never) (share|disclose|tell)\b|share (na|mat) kare|किसी (से|को) (साझा|शेयर) न|न बताएँ|பகிர வேண்டாம்|யாரிடமும் பகிர/i;
+
 export type RuleResult = {
   signals: SignalId[];
   score: number;
@@ -71,6 +73,11 @@ export function analyse(text: string, lang: Lang): RuleResult {
       signals.push(s.id);
       score += s.weight;
     }
+  }
+  // A normal bank OTP alert ("Your OTP is 4821. Do not share it") mentions OTP but asks for nothing.
+  if (signals.includes("asks_secret") && DONT_SHARE.test(text)) {
+    signals.splice(signals.indexOf("asks_secret"), 1);
+    score -= 3;
   }
   const links = checkLinks(text, lang);
   if (links.some((l) => l.risk === "high")) { signals.push("bad_link"); score += 3; }
@@ -123,17 +130,17 @@ export const NEXT_STEPS: Record<Verdict | "own_problem", Record<Lang, string>> =
   },
 };
 
-const SAFE_REASON: Record<Lang, string> = {
+export const SAFE_REASON: Record<Lang, string> = {
   en: "I don't see scam signs: no request for money, OTP, links or threats.",
   hi: "मुझे धोखे के संकेत नहीं दिखे: न पैसे, न OTP, न लिंक, न धमकी।",
   ta: "மோசடி அறிகுறிகள் இல்லை: பணம், OTP, இணைப்பு அல்லது மிரட்டல் எதுவும் இல்லை.",
 };
-const UNSURE_REASON: Record<Lang, string> = {
+export const UNSURE_REASON: Record<Lang, string> = {
   en: "There are a few warning signs, but not enough to be sure.",
   hi: "कुछ ख़तरे के संकेत हैं, पर पक्का कहने के लिए काफ़ी नहीं।",
   ta: "சில எச்சரிக்கை அறிகுறிகள் உள்ளன, ஆனால் உறுதியாகச் சொல்ல போதாது.",
 };
-const OWN_REASON: Record<Lang, string> = {
+export const OWN_REASON: Record<Lang, string> = {
   en: "This sounds like a real problem with your own account, so let's get it fixed safely.",
   hi: "यह आपके अपने खाते की असली दिक्कत लगती है, इसे सुरक्षित तरीके से ठीक करें।",
   ta: "இது உங்கள் சொந்தக் கணக்கின் உண்மையான பிரச்சனை போல் தெரிகிறது, அதைப் பாதுகாப்பாகச் சரிசெய்வோம்.",

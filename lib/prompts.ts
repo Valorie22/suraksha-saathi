@@ -3,8 +3,8 @@ import type { Lang } from "./i18n";
 
 export const LANG_NAME: Record<Lang, string> = {
   en: "simple Indian English",
-  hi: "simple Hindi in Devanagari script (everyday words, not formal Hindi)",
-  ta: "simple Tamil in Tamil script (everyday spoken words)",
+  hi: "simple Hindi written ONLY in Devanagari script (everyday words, not formal Hindi). Even if the user writes Hinglish in Roman letters, you must reply in Devanagari, because a Hindi voice reads it aloud",
+  ta: "simple Tamil written ONLY in Tamil script (everyday spoken words), even if the user writes in English or Roman letters",
 };
 
 export const SAFETY_RULES = `SAFETY RULES (never break these):
@@ -22,6 +22,7 @@ TASK: decide if the message, call, link or screenshot the user describes is a sc
 - Verdict "scam": clear scam signs. "safe": a normal message with no scam signs. "unsure": not enough to tell.
 - Verdict "help": the user is NOT describing a suspicious message but asking about a real problem with their own account (for example "my account is blocked, what do I do?"). Give calm, safe advice (contact the bank through the official number on their card or passbook or visit the branch).
 - You may ask at most 2 follow-up questions in total. Questions asked so far: ${asked}. ${asked >= 2 ? "You MUST now give a verdict." : "Ask a question only if the answer would really change the verdict; if the scam is already clear, give the verdict now."}
+- A normal OTP or transaction alert from a bank that just tells the user the code and says "do not share it" is NOT a scam by itself: say "safe" (or "unsure" if something else is odd) and remind them never to share it. It becomes a scam only when someone asks them for that code.
 - A follow-up question must be one short yes/no style question (for example: did they ask for money or an OTP?).
 - If the user says they already paid, sent money, or shared an OTP/PIN, set "already_lost": true.
 - reason = the single most important warning sign (or why it looks safe). next_step = one clear action.

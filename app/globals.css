@@ -150,3 +150,11 @@ h2 { font-size: 23px; margin: 0 0 8px; }
   .btn.primary, .btn.danger { color: #fff; }
   .type-row input, .type-row textarea { background: #111827; }
 }
+
+/* Long Tamil / Hindi words must wrap inside the buttons on small phones. */
+.big-btn > span:last-child, .sos-btn > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+html[lang="ta"] .big-btn strong { font-size: 22px; }
+html[lang="ta"] .big-btn small, html[lang="ta"] .sos-btn small { font-size: 16px; }
+html[lang="ta"] .sos-btn strong { font-size: 20px; }
+html[lang="ta"] h1 { font-size: 25px; }
+.sos-btn { padding: 6px 16px; text-align: center; }
