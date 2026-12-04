@@ -1,0 +1,111 @@
+// Small AI client. Uses Google Gemini if GEMINI_API_KEY is set, otherwise OpenAI if OPENAI_API_KEY is set.
+// Returns null when no key is set, on error, or on timeout, so callers can fall back to the rule engine.
+// Server-side only: keys never reach the browser.
+
+export type AIMessage = { role: "user" | "assistant"; text: string };
+export type AIImage = { mime: string; base64: string };
+
+export function aiProvider(): "gemini" | "openai" | null {
+  if (process.env.GEMINI_API_KEY) return "gemini";
+  if (process.env.OPENAI_API_KEY) return "openai";
+  return null;
+}
+
+export async function callAI(opts: {
+  system: string;
+  messages: AIMessage[];
+  image?: AIImage;
+  json?: boolean;
+  timeoutMs?: number;
+  temperature?: number;
+}): Promise<string | null> {
+  const provider = aiProvider();
+  if (!provider) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 12000);
+  try {
+    return provider === "gemini" ? await gemini(opts, ctrl.signal) : await openai(opts, ctrl.signal);
+  } catch (e) {
+    console.error("AI call failed:", (e as Error).message);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function gemini(opts: Parameters<typeof callAI>[0], signal: AbortSignal) {
+  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const contents = opts.messages.map((m, i) => {
+    const parts: any[] = [{ text: m.text }];
+    if (opts.image && i === opts.messages.length - 1 && m.role === "user") {
+      parts.push({ inline_data: { mime_type: opts.image.mime, data: opts.image.base64 } });
+    }
+    return { role: m.role === "assistant" ? "model" : "user", parts };
+  });
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: "POST",
+    signal,
+    headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: opts.system }] },
+      contents,
+      generationConfig: {
+        temperature: opts.temperature ?? 0.3,
+        maxOutputTokens: 800,
+        ...(opts.json ? { responseMimeType: "application/json" } : {}),
+        ...(model.includes("flash") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+      },
+    }),
+  });
+  if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const data = await res.json();
+  return (data.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? "").join("") || null;
+}
+
+async function openai(opts: Parameters<typeof callAI>[0], signal: AbortSignal) {
+  const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
+  const messages: any[] = [{ role: "system", content: opts.system }];
+  opts.messages.forEach((m, i) => {
+    if (opts.image && i === opts.messages.length - 1 && m.role === "user") {
+      messages.push({
+        role: "user",
+        content: [
+          { type: "text", text: m.text },
+          { type: "image_url", image_url: { url: `data:${opts.image.mime};base64,${opts.image.base64}` } },
+        ],
+      });
+    } else messages.push({ role: m.role, content: m.text });
+  });
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    signal,
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+    body: JSON.stringify({
+      model,
+      messages,
+      temperature: opts.temperature ?? 0.3,
+      max_tokens: 800,
+      ...(opts.json ? { response_format: { type: "json_object" } } : {}),
+    }),
+  });
+  if (!res.ok) throw new Error(`OpenAI ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content ?? null;
+}
+
+/** Parse JSON from a model reply, tolerating ```json fences. */
+export function parseJSON<T>(text: string | null): T | null {
+  if (!text) return null;
+  const cleaned = text.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  try {
+    return JSON.parse(cleaned) as T;
+  } catch {
+    const m = cleaned.match(/\{[\s\S]*\}/);
+    if (!m) return null;
+    try {
+      return JSON.parse(m[0]) as T;
+    } catch {
+      return null;
+    }
+  }
+}
